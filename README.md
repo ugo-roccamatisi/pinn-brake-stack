@@ -6,7 +6,7 @@ What can a physics-informed neural network really bring to the thermal modelling
 
 ## Highlights
 
-- **Direct PINN within 2 K** of the finite-difference reference over the braking window, with a PDE residual around 1e-6.
+- **Direct PINN within 2 K** of the finite-volume reference over the braking window, with a PDE residual around 1e-6.
 - The **nonlinear version (k(T), cp(T)) captures a 49 K peak reduction** that the linear model structurally misses.
 - A **single parametric PINN** (inputs: z, t + 5 physical parameters) bounded to **15 K over 2 h** on unseen scenarios, then chained to simulate a **full day of rotations**: thermal accumulation converges to a limit cycle in 3 to 4 rotations.
 - **Inverse problem**: braking energy identified **within 2% from 5 minutes** of noisy sensor data, with an identifiability study. The convective split (h_lat vs h_end) is diagnosed as structurally unidentifiable from a central sensor: only the global cooling rate is recoverable, within about 5%.
@@ -41,11 +41,13 @@ python brake_stack_fd.py          # generate the synthetic dataset
 python brake_stack_pinn_v2.py     # train the direct PINN
 ```
 
+`brake_stack_day.py` and `brake_stack_inverse.py` load the trained parametric model: run `brake_stack_pinn_param_colab.py` first (about 20 min on a T4 GPU), which saves `brake_stack_pinn_param.pt`.
+
 Training was done on Google Colab (T4 GPU); everything also runs on CPU, just slower.
 
 ## Context
 
-Conducted alongside my Master's thesis with Airbus and Cranfield University on A320 brake temperature estimation (real flight data, hence not publishable). This repository is the fully open counterpart: same physics, synthetic ground truth. More on my [portfolio](https://ugo-roccamatisi.github.io).
+Conducted alongside my Master's thesis with Airbus, Safran and Cranfield University on A320 brake temperature estimation (real flight data, hence not publishable). This repository is the fully open counterpart: same physics, synthetic ground truth. More on my [portfolio](https://ugo-roccamatisi.github.io).
 
 ## Gallery
 
