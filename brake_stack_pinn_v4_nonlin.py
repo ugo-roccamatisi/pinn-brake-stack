@@ -121,8 +121,10 @@ def source_hat(zh, th):
     return power_hat(th) * g
 
 # ---------------------------------------------------------------- theta_p: series (tangent linear problem)
+# Double precision on purpose: for the n = 0 mode, I1 - I2/tb is a difference of nearly equal
+# terms. In float32 it loses up to 3% of the temperature rise when lateral convection is low.
 N_MODES = 240
-n_ = torch.arange(N_MODES, dtype=DTYPE, device=DEV)
+n_ = torch.arange(N_MODES, dtype=torch.float64, device=DEV)
 LAM = (n_ * np.pi)**2 * FO + S_HAT
 G_N = (torch.cos(np.pi * n_[None, :] * ZI_HAT[:, None]).mean(dim=0)
        * torch.exp(-0.5 * (np.pi * n_ * SIG_HAT)**2))
@@ -136,7 +138,7 @@ def theta_particular(zh, th):
     I2 = u * E_u / LAM[None, :] - I1 / LAM[None, :]
     A = Q0_MAX * (I1 - I2 / TB_HAT)
     series = (A * G_N[None, :] * torch.cos(np.pi * n_[None, :] * zh)).sum(dim=1, keepdim=True)
-    return THETA_0 * torch.exp(-S_HAT * th) + series
+    return THETA_0 * torch.exp(-S_HAT * th) + series.to(DTYPE)
 
 # ---------------------------------------------------------------- log-time + network
 TAU_0 = 0.001
@@ -235,6 +237,9 @@ def losses(model, zh, th, th_bc):
 model = PINN().to(DEV)
 N_ADAM, N_LBFGS = 1000, 6000
 EMA_BETA = 0.95
+# WEIGHTS = None: self-balanced. Fixed weights (braking, tail, BC) reproduce the comparison
+# of the article: (1, 1, 1) for no weighting, (1, 200, 1) for a fixed weight on the tail.
+WEIGHTS = None
 hist = []
 ema = None
 opt = torch.optim.Adam(model.parameters(), lr=1e-3)
@@ -247,14 +252,14 @@ for it in range(N_ADAM):
     terms = losses(model, zh, th, th_bc)
     vals = [t_.item() for t_ in terms]
     ema = vals if ema is None else [EMA_BETA * e + (1 - EMA_BETA) * v for e, v in zip(ema, vals)]
-    loss = sum(t_ / e for t_, e in zip(terms, ema))
+    loss = sum(w * t_ for w, t_ in zip(WEIGHTS or [1.0 / e for e in ema], terms))
     loss.backward()
     opt.step()
     hist.append(vals)
     if it % 100 == 0:
         print(f"Adam {it:5d}  braking {vals[0]:.2e}  tail {vals[1]:.2e}  bc {vals[2]:.2e}  ({time.time() - t0_:.0f} s)")
 
-W_FIX = [1.0 / e for e in ema]
+W_FIX = WEIGHTS or [1.0 / e for e in ema]
 print(f"weights frozen for L-BFGS: {W_FIX[0]:.2e} / {W_FIX[1]:.2e} / {W_FIX[2]:.2e}")
 zh, th = sample_pde(2 * N_PDE)
 th_bc = sample_bc(2 * N_BC)

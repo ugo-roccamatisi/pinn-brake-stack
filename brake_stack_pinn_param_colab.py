@@ -103,8 +103,10 @@ def source_hat(zh, th, tb, q0):
     return power_hat(th, tb, q0) * g
 
 # ---------------------------------------------------------------- theta_p: parametric cosine series
+# Double precision on purpose: for the n = 0 mode, I1 - I2/tb is a difference of nearly equal
+# terms. In float32 it loses up to 3% of the temperature rise when lateral convection is low.
 N_MODES = 240
-n_ = torch.arange(N_MODES, dtype=DTYPE, device=DEV)
+n_ = torch.arange(N_MODES, dtype=torch.float64, device=DEV)
 LAM_DIFF = (n_ * np.pi)**2 * FO                                           # (K,); + s_hat per scenario
 G_N = (torch.cos(np.pi * n_[None, :] * ZI_HAT[:, None]).mean(dim=0)
        * torch.exp(-0.5 * (np.pi * n_ * SIG_HAT)**2))
@@ -119,7 +121,7 @@ def theta_particular(zh, th, tb, theta0, s_hat, q0):
     I2 = u * E_u / lam - I1 / lam
     A = q0 * (I1 - I2 / tb)
     series = (A * G_N[None, :] * torch.cos(np.pi * n_[None, :] * zh)).sum(dim=1, keepdim=True)
-    return theta0 * torch.exp(-s_hat * th) + series      # uniform IC: mode 0 only, decay exp(-S^ t^)
+    return theta0 * torch.exp(-s_hat * th) + series.to(DTYPE)      # uniform IC: mode 0 only, decay exp(-S^ t^)
 
 # ---------------------------------------------------------------- log-time
 TAU_0 = 0.001

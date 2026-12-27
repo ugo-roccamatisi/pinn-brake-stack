@@ -72,8 +72,10 @@ def unpack(p):
     q0 = (T_WINDOW / (RHO * CP0 * DT_REF)) * 2 * E / p[:, 1:2] / (L * A_SEC)
     return tb, theta0, s_hat, bi, q0
 
+# Double precision on purpose: for the n = 0 mode, I1 - I2/tb is a difference of nearly equal
+# terms. In float32 it loses up to 3% of the temperature rise when lateral convection is low.
 N_MODES = 240
-n_ = torch.arange(N_MODES, dtype=DTYPE, device=DEV)
+n_ = torch.arange(N_MODES, dtype=torch.float64, device=DEV)
 LAM_DIFF = (n_ * np.pi)**2 * FO
 G_N = (torch.cos(np.pi * n_[None, :] * ZI_HAT[:, None]).mean(dim=0)
        * torch.exp(-0.5 * (np.pi * n_ * SIG_HAT)**2))
@@ -88,7 +90,7 @@ def theta_particular(zh, th, tb, theta0, s_hat, q0):
     I2 = u * E_u / lam - I1 / lam
     A = q0 * (I1 - I2 / tb)
     series = (A * G_N[None, :] * torch.cos(np.pi * n_[None, :] * zh)).sum(dim=1, keepdim=True)
-    return theta0 * torch.exp(-s_hat * th) + series
+    return theta0 * torch.exp(-s_hat * th) + series.to(DTYPE)
 
 TAU_0 = 0.001
 TAU_MAX = float(np.log1p(1.0 / TAU_0))

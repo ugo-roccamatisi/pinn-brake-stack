@@ -11,10 +11,10 @@ What can a physics-informed neural network really bring to the thermal modelling
 - **Linear case**: RMSE below 0.1 K against the finite-volume reference on three random seeds, once the analytic part of the ansatz is well chosen.
 - **Nonlinear case (k(T), cp(T))**: the network captures the 49 K peak reduction that the linear model misses, with a maximum error of 15 K.
 - **Loss weighting matters**: without it, the cooling curve ends 34 K too low. Self-balanced weights give the smallest maximum error, but a fixed weight gives a slightly lower RMSE (5.6 K against 6.4 K, one seed each).
-- **One parametric network for 200 random scenarios**: peaks within 5 K, but the cooling phase drifts. The median RMSE is 10.5 K and the worst case reaches 110 K, mostly at low lateral convection.
+- **One parametric network for 200 random scenarios**: peaks within 0.1 K (thanks to the analytic series), but the cooling phase drifts. The median RMSE is 12.6 K and the worst case reaches 123 K, mostly at low lateral convection. A second training run drifts in the same way (10.6 K and 111 K).
 - **Inverse problem**: braking energy recovered to about 1% from 5 minutes of noisy sensor data. The split between lateral and end convection cannot be identified in practice from short records.
 - **Chained flights**: a constant-property model overestimates the peaks by about 75 K but underestimates the wait before the next takeoff (104 min instead of 115 min after a 25 MJ stop). Convection values are indicative.
-- **A limit worth knowing**: with 2 hours of data, the model error of the parametric network turns into a biased but confident estimate (12.26 MJ instead of 12).
+- **A limit worth knowing**: with 2 hours of data, the model error of the parametric network turns into a biased but confident estimate (12.27 MJ instead of 12).
 
 ![Parametric network on 200 scenarios](docs/parametric-200-scenarios.png)
 
@@ -48,6 +48,10 @@ The ground truth comes from a finite-volume solver (1D axial, 9 carbon discs, Ga
 ├── brake_stack_pinn_param_colab.py # Parametric PINN over 5 physical parameters
 ├── brake_stack_day.py              # Full day of rotations by chaining the parametric model
 ├── brake_stack_inverse.py          # Inverse problem and identifiability study
+├── brake_stack_exact.py            # Exact modal solution, shared by the evaluation scripts
+├── brake_stack_rotations.py        # Article: chained flights and gate time before takeoff
+├── brake_stack_param_evaluation.py # Article: 200 scenarios, inverse problem, Cramer-Rao bound
+├── brake_stack_pinn_param.pt       # Trained weights of the parametric PINN
 ├── docs/                           # Figures
 └── report/article_pinn_freins.pdf  # Article (French)
 ```
@@ -60,9 +64,15 @@ python brake_stack_fd.py          # generate the synthetic dataset
 python brake_stack_pinn_v2.py     # train the direct PINN
 ```
 
-The chained flights of the article do not use `brake_stack_day.py`: the cooling drift of the parametric network would carry over from one flight to the next, so they were computed with the exact series and with finite volumes. Likewise, the inverse results come from 100 noise draws with bounded least squares, while `brake_stack_inverse.py` shows the original gradient-based version. These evaluation scripts are available on request.
+The trained weights of the parametric network are included (`brake_stack_pinn_param.pt`), so the evaluation scripts run directly:
 
-`brake_stack_day.py` and `brake_stack_inverse.py` load the trained parametric model: run `brake_stack_pinn_param_colab.py` first (about 20 min on a T4 GPU), which saves `brake_stack_pinn_param.pt`.
+```bash
+python brake_stack_exact.py             # exact solution against finite volumes
+python brake_stack_rotations.py         # chained flights and gate time (about 1 min)
+python brake_stack_param_evaluation.py  # 200 scenarios, inverse problem, Cramer-Rao bound (several minutes)
+```
+
+`brake_stack_day.py` and `brake_stack_inverse.py` are the first versions of these studies and also use these weights. For the article, the chained flights use the exact series and finite volumes instead of the network, because its cooling drift would carry over from one flight to the next. To retrain the network, run `brake_stack_pinn_param_colab.py` (about 20 min on a T4 GPU).
 
 Training was done on Google Colab (T4 GPU); everything also runs on CPU, just slower.
 

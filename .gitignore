@@ -4,3 +4,4 @@ __pycache__/
 *.npz
 *.pt
 .DS_Store
+!brake_stack_pinn_param.pt
