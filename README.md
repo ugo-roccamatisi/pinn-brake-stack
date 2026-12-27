@@ -1,15 +1,26 @@
 # PINNs for aircraft brake stack thermal modelling
 
-What can a physics-informed neural network really bring to the thermal modelling of an A320 brake stack, and where are its limits? This personal research project builds the answer end to end, from the direct to the inverse problem, on fully synthetic data. Every failure along the way is documented in the [report](report/rapport_pinn_freins.pdf) (French).
+What can a physics-informed neural network really bring to the thermal modelling of an A320 brake stack, and where are its limits? This personal research project builds the answer end to end, from the direct to the inverse problem, on fully synthetic data. The method, the results and the failures are written up in a [9-page article](report/article_pinn_freins.pdf) (in French, not peer reviewed).
 
-![A day of chained rotations](docs/btem-day.png)
+![Nonlinear case: PINN against the reference](docs/nonlinear.png)
 
-## Highlights
+*Temperature-dependent properties: (a) sensor temperature, (b) PINN error over the whole stack.*
 
-- **Direct PINN within 2 K** of the finite-volume reference over the braking window, with a PDE residual around 1e-6.
-- The **nonlinear version (k(T), cp(T)) captures a 49 K peak reduction** that the linear model structurally misses.
-- A **single parametric PINN** (inputs: z, t + 5 physical parameters) bounded to **15 K over 2 h** on unseen scenarios, then chained to simulate a **full day of rotations**: thermal accumulation converges to a limit cycle in 3 to 4 rotations.
-- **Inverse problem**: braking energy identified **within 2% from 5 minutes** of noisy sensor data, with an identifiability study. The convective split (h_lat vs h_end) is diagnosed as structurally unidentifiable from a central sensor: only the global cooling rate is recoverable, within about 5%.
+## Results
+
+- **Linear case**: RMSE below 0.1 K against the exact solution on three random seeds, once the analytic part of the ansatz is well chosen.
+- **Nonlinear case (k(T), cp(T))**: the network captures the 49 K peak reduction that the linear model misses, with a maximum error of 15 K.
+- **One parametric network for 200 random scenarios**: peaks within 5 K, but the cooling phase drifts. The median RMSE is 10.5 K and the worst case reaches 110 K, mostly at low lateral convection.
+- **Inverse problem**: braking energy recovered to about 1% from 5 minutes of noisy sensor data. The split between lateral and end convection cannot be identified in practice from short records.
+- **A limit worth knowing**: with 2 hours of data, the model error of the parametric network turns into a biased but confident estimate (12.26 MJ instead of 12).
+
+![Parametric network on 200 scenarios](docs/parametric-200-scenarios.png)
+
+*200 random scenarios: (a) error with and without the network, (b) error against lateral convection.*
+
+![Inverse problem](docs/inverse.png)
+
+*Inverse problem, repeated noise draws: (a) the two convection coefficients compensate each other, (b) identified energy against data duration.*
 
 ## Method in one paragraph
 
@@ -30,7 +41,7 @@ The ground truth comes from a finite-volume solver (1D axial, 9 carbon discs, Ga
 ├── brake_stack_day.py              # Full day of rotations by chaining the parametric model
 ├── brake_stack_inverse.py          # Inverse problem and identifiability study
 ├── docs/                           # Figures
-└── report/rapport_pinn_freins.pdf  # Full write-up (French)
+└── report/article_pinn_freins.pdf  # Article (French)
 ```
 
 ## Run it
@@ -49,10 +60,9 @@ Training was done on Google Colab (T4 GPU); everything also runs on CPU, just sl
 
 Conducted alongside my Master's thesis with Airbus, Safran and Cranfield University on A320 brake temperature estimation (real flight data, hence not publishable). This repository is the fully open counterpart: same physics, synthetic ground truth. More on my [portfolio](https://ugo-roccamatisi.github.io).
 
-## Gallery
+## More figures
 
 | | |
 |---|---|
-| ![Reference solver validation](docs/fd-1d-validation.png) | ![Direct PINN vs FD](docs/pinn-direct.png) |
-| ![Nonlinear PINN](docs/pinn-nonlinear.png) | ![Parametric PINN validation](docs/pinn-param-validation.png) |
-| ![2D field](docs/btem-2d.png) | ![Inverse problem](docs/btem-inverse.png) |
+| ![Reference solution](docs/reference.png) | ![2D field](docs/btem-2d.png) |
+| ![Reference solver validation](docs/fd-1d-validation.png) | ![Direct PINN against the reference](docs/pinn-direct.png) |
