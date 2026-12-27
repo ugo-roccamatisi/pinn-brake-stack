@@ -18,6 +18,10 @@ The temperature at the end of a segment becomes the T_init of the next one: this
 is exactly the role of the T_init parameter of the training box.
 Operational check: sensor temperature at each takeoff compared with
 the A320 limit of 150 C (brakes too hot = takeoff not allowed).
+
+Limitation: the parametric PINN drifts during cooling (see the article in report/),
+and this error carries over from one rotation to the next. Use the results as a
+demonstration of the chaining, not as reference temperatures.
 """
 
 import numpy as np

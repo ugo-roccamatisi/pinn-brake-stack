@@ -17,7 +17,7 @@ Nondimensional PDE:
 Initial condition hard-coded: theta = theta_0 + t^ * N(z^, t^).
 
 v2, three improvements over the skeleton:
-  1. PDE residual normalized by max Q^ (order-1 loss)
+  1. PDE residual scaled to order 1 (by max Q^ for 'plain' only, see RES_SCALE)
   2. temporal curriculum: t^ sampled in [0, f], with f rising from
      T_FRAC_0 to 1 during the first half of Adam
   3. ANSATZ = 'green': theta = theta_0 + theta_p + t^ * N, where theta_p is the
