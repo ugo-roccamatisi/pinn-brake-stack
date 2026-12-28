@@ -1,6 +1,6 @@
 # PINNs for aircraft brake stack thermal modelling
 
-What can a physics-informed neural network really bring to the thermal modelling of an A320 brake stack, and where are its limits? This personal research project builds the answer end to end, from the direct to the inverse problem, on fully synthetic data. The method, the results and the failures are written up in a [10-page article](report/article_pinn_freins.pdf) (in French, not peer reviewed).
+What can a physics-informed neural network really bring to the thermal modelling of an A320 brake stack, and where are its limits? This personal research project builds the answer end to end, from the direct to the inverse problem, on fully synthetic data. The method, the results and the failures are written up in a [10-page article](report/article_pinn_freins.pdf) (in French).
 
 ![Nonlinear case: PINN against the reference](docs/nonlinear.png)
 
